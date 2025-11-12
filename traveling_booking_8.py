@@ -1,7 +1,6 @@
 import streamlit as st
 import pandas as pd
 from pymongo import MongoClient
-from bson.objectid import ObjectId
 import json
 import hashlib
 import os
@@ -101,6 +100,23 @@ def initialize_default_accounts():
     add_user("ayushman", "87654321", role="admin")
     add_user("priyanshu", "12345678", role="user")
 
+def initialize_sample_tickets():
+    """Add sample tickets locally if none exist"""
+    default_tickets = [
+        {"destination": "Paris", "price": 1200.0},
+        {"destination": "New York", "price": 900.0},
+        {"destination": "Tokyo", "price": 1500.0},
+        {"destination": "Sydney", "price": 1800.0},
+        {"destination": "London", "price": 1100.0},
+    ]
+    if db:
+        if db.tickets.count_documents({}) == 0:
+            db.tickets.insert_many(default_tickets)
+    else:
+        tickets = load_json(TICKETS_FILE)
+        if not tickets:
+            save_json(TICKETS_FILE, default_tickets)
+
 def get_tickets():
     if db:
         return list(db.tickets.find())
@@ -125,15 +141,11 @@ def delete_ticket(destination):
         save_json(TICKETS_FILE, tickets)
 
 # ---------------------------------------------
-# Initialize Admin, Default Users & Tickets
+# Initialize Admin, Users & Tickets
 # ---------------------------------------------
 initialize_admin()
 initialize_default_accounts()
-if not get_tickets():
-    if os.path.exists(TICKETS_FILE):
-        tickets = load_json(TICKETS_FILE)
-        if db:
-            db.tickets.insert_many(tickets)
+initialize_sample_tickets()
 
 # ---------------------------------------------
 # Session State
